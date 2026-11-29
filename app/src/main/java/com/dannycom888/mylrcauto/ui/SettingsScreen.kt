@@ -1,12 +1,18 @@
 package com.dannycom888.mylrcauto.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,8 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +34,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -34,12 +43,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
@@ -112,6 +124,96 @@ private fun sweepColorLabel(choice: SweepColorChoice): String = stringResource(
         SweepColorChoice.LIGHT_PINK -> R.string.settings_sweep_color_light_pink
     },
 )
+
+/** The user's WeChat ID, shown on the About dialog (tap to copy). */
+private const val WECHAT_ID = "danny441882"
+
+/**
+ * The About dialog (v1.0.37), the My Notepad shape: the app name and
+ * the running version (read from the package, never hardcoded), the
+ * user's WeChat ID — tap it to copy, with a short "copied" toast,
+ * copying needs no permission — and his WeChat QR code at 240dp,
+ * big enough to scan, on a white card so it scans in either theme
+ * (My Notepad's dialog is white for the same reason).
+ */
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.settings_about_copied)
+    val wechatLabel = stringResource(R.string.settings_about_wechat_id, WECHAT_ID)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.settings_about_close))
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.settings_version,
+                        appVersionName(context),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Text(
+                    text = wechatLabel,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(top = 12.dp)
+                        .clickable {
+                            val clipboard = context.getSystemService(
+                                Context.CLIPBOARD_SERVICE,
+                            ) as ClipboardManager
+                            clipboard.setPrimaryClip(
+                                ClipData.newPlainText(wechatLabel, WECHAT_ID),
+                            )
+                            Toast.makeText(
+                                context,
+                                copiedMessage,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(top = 10.dp)
+                        .background(Color.White)
+                        .padding(8.dp),
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.wechat_qr),
+                        contentDescription = stringResource(
+                            R.string.settings_about_qr_caption,
+                        ),
+                        modifier = Modifier.size(240.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.settings_about_qr_caption),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        },
+    )
+}
 
 /** The app's own versionName, read from the package so it updates every release. */
 private fun appVersionName(context: Context): String = runCatching {
@@ -569,6 +671,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
 
     var rescanMessage by remember { mutableStateOf<String?>(null) }
     var scanning by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
 
     val folderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
@@ -959,5 +1062,33 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier.padding(bottom = 16.dp),
         )
+
+        // About (v1.0.37) — the very bottom row, outside the
+        // diagnostics gate above, so it is always there: app name +
+        // version, the user's WeChat ID (tap to copy) and his QR
+        // code, the My Notepad shape. See AboutDialog.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showAbout = true }
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_about_title),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = appVersionName(context),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+
+    if (showAbout) {
+        AboutDialog(onDismiss = { showAbout = false })
     }
 }

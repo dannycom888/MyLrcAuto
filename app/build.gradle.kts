@@ -39,8 +39,8 @@ android {
         applicationId = "com.dannycom888.mylrcauto"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "1.0.36"
+        versionCode = 39
+        versionName = "1.0.37"
     }
 
     if (canSignRelease) {

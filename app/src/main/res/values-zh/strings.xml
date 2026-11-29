@@ -48,6 +48,11 @@
     <string name="settings_keep_screen_on_summary">显示歌词时，屏幕不会自动熄灭。</string>
     <string name="settings_about">MyLRC Auto——只读本地歌词，不联网。</string>
     <string name="settings_version">版本 %1$s</string>
+    <string name="settings_about_title">关于</string>
+    <string name="settings_about_wechat_id">微信号: %1$s</string>
+    <string name="settings_about_copied">已复制</string>
+    <string name="settings_about_qr_caption">扫二维码，添加我为朋友</string>
+    <string name="settings_about_close">关闭</string>
     <string name="settings_diag_title">上次在车上打开</string>
     <string name="settings_diag_none">还没有记录</string>
     <string name="settings_diag_time">时间</string>

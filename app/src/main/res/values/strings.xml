@@ -48,6 +48,11 @@
     <string name="settings_keep_screen_on_summary">The screen stays on while lyrics are showing.</string>
     <string name="settings_about">MyLRC Auto — local lyrics only, no network.</string>
     <string name="settings_version">Version %1$s</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_wechat_id">WeChat ID: %1$s</string>
+    <string name="settings_about_copied">Copied</string>
+    <string name="settings_about_qr_caption">Scan the QR code to add me as a friend</string>
+    <string name="settings_about_close">Close</string>
     <string name="settings_diag_title">Last car launch</string>
     <string name="settings_diag_none">No car launch recorded yet</string>
     <string name="settings_diag_time">Time</string>
